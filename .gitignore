@@ -6,3 +6,7 @@ _site/
 # client data never belongs in this public repo
 agency-backup-*.json
 agency-*.csv
+# local lookup data
+__pycache__/
+*.sqlite*
+*.osm.pbf*

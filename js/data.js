@@ -1,4 +1,4 @@
-/* Trade content, photos and demo data. Photos: Unsplash (free licence), order = hero, about, 4 services, 3 posts. */
+/* Trade content and photos. Photos: Unsplash (free licence), order = hero, about, 4 services, 3 posts. */
 window.TRADES = {
 roofing:{label:'Roofing',noun:'roofer',accent:'#2BD47D',photos:[["1635424824800-692767998d07","a man in a yellow shirt is working on a roof"],["1633759593085-1eaeb724fc88","A person in a long-sleeved shirt removing shingles from a residential roof"],["1635424709870-cdc6e64f0e20","a couple of men working on a roof"],["1635424824849-1b09bdcc55b1","a man working on a roof with a power drill"],["1744044155829-610dded4cead","Dirty gutters and roof against a blue sky"],["1632759145351-1d592919f522","a man standing on the roof of a house"],["1635424709845-3a85ad5e1f5e","a couple of people that are on a roof"],["1634853982486-c06f0e17940f","a close up of a rain gutter on a roof"],["1711453414798-e8d60c8731a9","a red and white house with a balcony"]],
  pill:'Free roof inspection',head:['A roof that holds','when the weather','turns on you.'],
@@ -64,26 +64,4 @@ cleaning:{label:'House Cleaning',noun:'cleaning company',accent:'#2DD4BF',photos
  checks:['The same team every visit','Your own room-by-room checklist','Supplies brought with us'],
  posts:[['The ten-minute kitchen reset','Do it in the same order each night and it stops feeling like a chore.','Dishes first, then counters, then the sink, then a quick sweep. Wiping the sink last picks up everything that landed in it.'],['Let the spray sit','Most cleaners need a few minutes on the surface to work. Wiping right away wastes them.','Read the contact time on the label. Spray the bathroom, go and do something else, then come back and wipe. Never mix bleach with other cleaners.'],['Getting a home ready for a deep clean','You do not need to clean before the cleaners come. You do need to clear surfaces.','Pick up toys, clothes and papers so the time goes into scrubbing. Leave a note with the three things that matter most to you.']],
  faqs:[['Do I need to be home?','No. Many people leave a key or a code. We will text when we arrive and when we lock up.'],['Do you bring supplies?','Yes. If you prefer your own products, just leave them out.']]}
-};
-
-/* ---------- demo data: every business here is made up (555-01xx numbers) ---------- */
-window.DEMO_WORDS = {
- first:['Ironbark','Juniper','Cold Creek','Two Brothers','Redline','Lantern','Pecan Street','Northgate','Halfmoon','Sparrow','Big Oak','Copperfield'],
- roofing:['Roofing','Roof & Gutter','Roofworks'],hvac:['Heating & Air','Air Co.','Climate'],plumbing:['Plumbing','Pipe & Drain','Plumbing Co.'],landscaping:['Lawn & Garden','Landscapes','Yardworks'],detailing:['Detailing','Auto Detail','Mobile Detail'],electrical:['Electric','Electrical Co.','Wiring & Light'],painting:['Painting','Paint Co.','Painters'],cleaning:['Cleaning','Home Cleaning','Housekeeping']
-};
-window.demoLeads = function(){
- const ago=n=>isoDay(-n), soon=n=>isoDay(n), A='Austin, TX';
- const pay=(type,amount,paid,settled,movedOn)=>{const fee=estFee(amount,{feePct:2.99,feeFixed:.49});return{id:uid(),type,amount,fee,paid,settled:settled||'',movedOn:movedOn||'',moved:movedOn?round2(amount-fee):0}};
- const mk=(name,trade,ph,stage,x)=>Object.assign(blankLead(),{name,trade,city:A,phone:'(512) 555-01'+ph,stage,demo:true,source:'demo',hoods:'Hyde Park, Mueller, Zilker, Crestview',previewUrl:stage>0?'https://demo-'+slug(name)+'.netlify.app':'',research:stage>0?{...blankResearch(),site:'none',google:true,listing:true,services:TRADES[trade].services.map(s=>s[0]).join('\n'),themes:'Shows up on time\nClear prices\nLeaves the place tidy',hours:'Mon to Fri, 8 AM to 5 PM\nSat, 9 AM to 1 PM',phoneOk:true,rating:'4.8',count:'64',honest:true,doneAt:ago(80)}:blankResearch()},x);
- return [
-  mk('Ironbark Roofing','roofing','12',9,{email:'hello@ironbark.example',payments:[pay('initial',200,ago(75),ago(72),ago(70)),pay('monthly',50,ago(44),ago(41),ago(40)),pay('monthly',50,ago(14),ago(11),'')],domain:'ironbarkroofing.com',registrar:'Cloudflare',domainCost:11.17,domainDate:ago(74),renewal:soon(291),nextBill:soon(16),notes:'Wants gutter photos added in spring.'}),
-  mk('Cold Creek Plumbing','plumbing','27',9,{payments:[pay('initial',200,ago(33),ago(30),ago(29))],domain:'coldcreekplumbing.com',registrar:'Porkbun',domainCost:11.81,domainDate:ago(32),renewal:soon(333),nextBill:ago(2),notes:'First monthly is due. Send reminder.'}),
-  mk('Redline Auto Detail','detailing','33',7,{payments:[pay('initial',200,ago(6),ago(2),'')],domain:'redlineautodetail.com',registrar:'Cloudflare',domainCost:11.17,domainDate:ago(5),renewal:soon(360),notes:'Money is in the bank, not moved yet.'}),
-  mk('Big Oak Landscapes','landscaping','41',5,{payments:[pay('initial',200,ago(1),'','')],notes:'Paid. Buy the .com next.'}),
-  mk('Halfmoon Heating & Air','hvac','58',4,{follow:soon(1),notes:'Meeting at the shop, 4 PM.'}),
-  mk('Lantern Electric','electrical','64',3,{follow:soon(2),notes:'Liked it. Asked about adding a careers page.'}),
-  mk('Two Brothers Painting','painting','70',2,{sentAt:ago(2),follow:soon(1)}),
-  mk('Sparrow Home Cleaning','cleaning','86',1,{}),
-  mk('Pecan Street Roofworks','roofing','91',0,{notes:'Needs research first.'})
- ];
 };
