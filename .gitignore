@@ -6,6 +6,7 @@ _site/
 # client data never belongs in this public repo
 agency-backup-*.json
 agency-*.csv
+agency-call-sheet.md
 # local lookup data
 __pycache__/
 *.sqlite*
