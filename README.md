@@ -41,3 +41,7 @@ OpenStreetMap misses many small businesses, and a missing website there does not
 | `local/lookup.py` | Optional local lookup, not published with the page |
 
 Every push to `main` deploys through `.github/workflows/pages.yml`. To run it locally, open `index.html`.
+
+## Automatic runs
+
+A scheduled Claude task finds Texas businesses without a website, checks the facts and publishes a sample site. It can only publish through `auto/publish.js`, which refuses repeats, missing proof, risky claims and more than 3 businesses a day. The app reads the resulting list from the `site-previews` repo each time it opens. Nobody is ever contacted automatically.

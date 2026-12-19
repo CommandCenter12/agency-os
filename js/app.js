@@ -22,7 +22,7 @@ const blankResearch=()=>({site:'',siteUrl:'',google:false,listing:false,override
 const blankLead=()=>({v:2,id:uid(),name:'',trade:'roofing',city:'',hoods:'',address:'',phone:'',email:'',stage:0,source:'manual',placeId:'',osmId:'',fee:200,retainer:50,payments:[],previewUrl:'',domain:'',registrar:'Cloudflare',domainCost:11.17,domainDate:'',domainYears:1,renewal:'',nextBill:'',follow:'',notes:'',dnc:false,canceled:false,msg:'',kind:'follow',sentAt:'',site:null,skip:false,layout:'',pick:'',built:0,research:blankResearch()});
 
 /* ---------- saved data ---------- */
-const KEY='lwaos.v1', DEF={me:'',googleKey:'',osmUrl:'',paypal:'',feePct:2.99,feeFixed:.49,backedUp:false};
+const KEY='lwaos.v1', DEF={me:'',googleKey:'',osmUrl:'',paypal:'',feePct:2.99,feeFixed:.49,backedUp:false,fed:[]};
 let S={leads:[],settings:{...DEF}}, undo=null, raw=null;
 /* older records had ten stages; the money details on each payment carry over as they were */
 function upgrade(l){
@@ -31,12 +31,12 @@ function upgrade(l){
 }
 const fill=l=>{const n={...blankLead(),...upgrade(l),research:{...blankResearch(),...l.research}};delete n.demo;return n};
 const real=a=>a.filter(l=>!l.demo).map(fill); // drops leftover sample clients from older versions
-function pull(){let r;try{r=localStorage.getItem(KEY)}catch(e){return false}if(!r||r===raw)return false;try{const j=JSON.parse(r);if(!Array.isArray(j.leads))return false;const s={...DEF};for(const k in DEF)if(j.settings&&k in j.settings)s[k]=j.settings[k];S={leads:real(j.leads),settings:s};raw=r;return true}catch(e){return false}}
+function pull(){let r;try{r=localStorage.getItem(KEY)}catch(e){return false}if(!r||r===raw)return false;try{const j=JSON.parse(r);if(!Array.isArray(j.leads))return false;const s={...DEF};for(const k in DEF)if(j.settings&&k in j.settings)s[k]=j.settings[k];if(!Array.isArray(s.fed))s.fed=[];S={leads:real(j.leads),settings:s};raw=r;return true}catch(e){return false}}
 const save=()=>{try{raw=JSON.stringify(S);localStorage.setItem(KEY,raw)}catch(e){toast('Could not save. Browser storage is full or blocked.')}};
 function commit(msg,fn){const before=JSON.stringify(S.leads);fn();save();render();undo=before;if(msg)toast(msg,1)}
 let tt;function toast(m,canUndo){const t=$('#toast');t.innerHTML=`<span>${H(m)}</span>${canUndo?'<button data-act="undo">Undo</button>':''}`;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,canUndo?8000:5000)}
 function sync(){if(!pull())return;ensureLayouts();const d=$('#dlg');if(d.open){d.close();toast('Updated in another tab. Open that window again.')}render()}
-addEventListener('storage',e=>{if(e.key===KEY)sync()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+addEventListener('storage',e=>{if(e.key===KEY)sync()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync();loadFeed()}});
 const L=id=>S.leads.find(l=>l.id===id);
 const giveLayout=l=>{if(!l.built)l.built=1+Math.max(0,...S.leads.map(x=>x.built||0));if(!LAYOUTS[l.layout])l.layout=autoLayout(l,S.leads)};
 const ensureLayouts=()=>[...S.leads].reverse().filter(l=>l.stage>0&&!(l.built&&LAYOUTS[l.layout])).sort((a,b)=>(a.built||1e9)-(b.built||1e9)).forEach(giveLayout);
@@ -257,9 +257,25 @@ function csv(){
   const rows=S.leads.map(l=>{const p=initial(l),B=bought(l),sum=f=>round2(l.payments.reduce((a,x)=>a+f(x),0));return[l.name,TRADES[l.trade].label,l.city,l.phone,l.email,l.skip?'Skipped':l.canceled?'Canceled':STEPS[l.stage],l.fee,l.retainer,p?.paid,p?.settled,sum(x=>x.amount),sum(x=>x.fee),sum(x=>x.moved),l.nextBill,l.previewUrl,l.domain,B?l.registrar:'',B?l.domainCost:'',l.renewal,l.follow,({none:'No website',social:'Social page only',has:'Has a website'})[l.research.site]||'Not checked',l.research.override?l.research.overrideNote:'',l.notes]});
   dl('agency-clients-'+isoDay()+'.csv','\ufeff'+[head,...rows].map(r=>r.map(c).join(',')).join('\r\n'),'text/csv')}
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function tidy(n,add){const safe=x=>/^[a-z0-9]+$/i.test(x)?x:uid(),R=blankResearch();n.id=safe(n.id);for(const k in R)if(typeof n.research[k]!==typeof R[k])n.research[k]=R[k];for(const k of['fee','retainer','domainCost','domainYears'])n[k]=+n[k]||0;for(const k of['phone','city','hoods','follow','nextBill','notes','previewUrl','domain','renewal','email','address','msg'])n[k]=String(n[k]??'');if(!REG[n.registrar])n.registrar='Cloudflare';n.pick=LAYOUTS[n.pick]?n.pick:'';n.layout=LAYOUTS[n.layout]?n.layout:'';n.built=add?0:+n.built||0;
+    n.payments=n.payments.map(p=>({id:safe(p.id),type:p.type==='monthly'?'monthly':'initial',amount:+p.amount||0,fee:+p.fee||0,moved:+p.moved||0,paid:String(p.paid||isoDay()),settled:String(p.settled||''),movedOn:String(p.movedOn||'')}));return n}
+/* businesses found by the automatic runs: public facts only, added once, never replacing what is here */
+const FEED='https://commandcenter12.github.io/site-previews/leads.json';let fedAt=0,noLook=[];
+const okLead=l=>l&&typeof l.name==='string'&&TRADES[l.trade]&&Number.isInteger(l.stage)&&l.stage>=0&&l.stage<(l.v===2?5:10)&&Array.isArray(l.payments||[]);
+async function loadFeed(){
+  if(Date.now()-fedAt<3e5)return;fedAt=Date.now();let j;
+  try{const r=await fetch(FEED,{cache:'no-store'});if(!r.ok)return;j=await r.json()}catch(e){return}
+  if(!Array.isArray(j.leads))return;sync();
+  const a=document.activeElement;if($('#dlg').open||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){fedAt=0;return}
+  const num=l=>e164(l.phone),list=j.leads.filter(l=>okLead(l)&&l.stage===1&&/^[a-z0-9]+$/.test(l.id)&&!S.settings.fed.includes(l.id));if(!list.length)return;
+  const fresh=[];
+  for(const f of list){const n=tidy(real([f])[0],true),old=L(n.id);n.payments=[];S.settings.fed.push(n.id);
+    if(old){if(noLook.includes(n.id)&&old.stage===1&&!old.pick){old.layout=n.layout;old.site=n.site;old.research.services=n.research.services;old.research.hours=n.research.hours}}
+    else if(!S.leads.some(x=>num(x)&&num(x)===num(n)))fresh.push(n)}
+  S.leads=[...S.leads,...fresh];fresh.forEach(giveLayout);undo=null;save();render();if(fresh.length)toast(`${fresh.length} new ${fresh.length===1?'business':'businesses'} ready to call`)
+}
 function restore(file){file.text().then(t=>{const j=JSON.parse(t);if(!Array.isArray(j.leads)||!j.leads.every(l=>l&&typeof l.name==='string'&&TRADES[l.trade]&&Number.isInteger(l.stage)&&l.stage>=0&&l.stage<(l.v===2?5:10)&&Array.isArray(l.payments||[])))throw 0;const add=j.add===true,list=real(j.leads).filter(l=>!add||!S.leads.some(x=>x.id===l.id));if(add&&!list.length)return toast('You already have all of these.');
-  ask({title:add?`Add ${list.length} businesses?`:'Restore this backup?',text:add?'The ones you already have stay as they are.':`Its ${list.length} businesses will replace the ${S.leads.length} here.`,ok:add?'Add':'Replace',onOk:()=>{commit(add?'Businesses added':'Backup restored',()=>{if(!add)S.settings.backedUp=true;S.leads=[...(add?S.leads:[]),...list.map(n=>{const safe=x=>/^[a-z0-9]+$/i.test(x)?x:uid(),R=blankResearch();n.id=safe(n.id);for(const k in R)if(typeof n.research[k]!==typeof R[k])n.research[k]=R[k];for(const k of['fee','retainer','domainCost','domainYears'])n[k]=+n[k]||0;for(const k of['phone','city','hoods','follow','nextBill','notes','previewUrl','domain','renewal','email','address','msg'])n[k]=String(n[k]??'');if(!REG[n.registrar])n.registrar='Cloudflare';n.pick=LAYOUTS[n.pick]?n.pick:'';n.layout=LAYOUTS[n.layout]?n.layout:'';n.built=add?0:+n.built||0;
-    n.payments=n.payments.map(p=>({id:safe(p.id),type:p.type==='monthly'?'monthly':'initial',amount:+p.amount||0,fee:+p.fee||0,moved:+p.moved||0,paid:String(p.paid||isoDay()),settled:String(p.settled||''),movedOn:String(p.movedOn||'')}));return n})];ensureLayouts()})}})}).catch(()=>toast('That file is not a backup from this app.'))}
+  ask({title:add?`Add ${list.length} businesses?`:'Restore this backup?',text:add?'The ones you already have stay as they are.':`Its ${list.length} businesses will replace the ${S.leads.length} here.`,ok:add?'Add':'Replace',onOk:()=>{commit(add?'Businesses added':'Backup restored',()=>{if(!add){S.settings.backedUp=true;S.settings.fed=list.map(n=>n.id);fedAt=0}S.leads=[...(add?S.leads:[]),...list.map(n=>tidy(n,add))];ensureLayouts()})}})}).catch(()=>toast('That file is not a backup from this app.'))}
 
 /* ---------- render + events ---------- */
 const TABS=[['board','Board'],['find','Find'],['research','Research'],['site','Sites'],['contact','Contact'],['settings','Settings']], VIEW={board,find:finder,research,site,contact,settings};
@@ -302,4 +318,4 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(d.lead==='previewUrl'&&t.value&&!link(t.value))toast('The link must start with https://');
   if(d.url){const u=t.value.trim();if(u&&!link(u))return toast('The link must start with https://');const l=L(d.url);l.previewUrl=u;l.msg='';save();render()}
   if(t.id==='rf'&&t.files[0]){restore(t.files[0]);t.value=''}});
-pull();ensureLayouts();save();render();
+pull();noLook=S.leads.filter(l=>!LAYOUTS[l.layout]).map(l=>l.id);ensureLayouts();save();render();loadFeed();

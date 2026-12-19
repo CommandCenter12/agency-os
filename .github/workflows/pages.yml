@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check the code and look for keys
         run: |
-          for f in js/*.js; do node --check "$f"; done
+          for f in js/*.js auto/*.js; do node --check "$f"; done
           python3 -m py_compile local/lookup.py
           if grep -rnE 'AIza[0-9A-Za-z_-]{35}|(AC|SK)[0-9a-f]{32}|gh[pousr]_[A-Za-z0-9]{36}|-----BEGIN [A-Z ]*PRIVATE KEY' --exclude-dir=.git .; then
             echo "::error::Looks like a secret is in the repo"; exit 1
