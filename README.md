@@ -4,6 +4,7 @@ A one-page dashboard for running a small web design studio: find local businesse
 
 - **Research first.** A site can't be built until the website check and the fact check are done.
 - **No invented reviews or stats.** Facts that were not found stay off the site.
+- **Four different layouts.** Picked by trade and business ID, and two previews in a row never match unless you choose that.
 - **Free preview first.** A `.com` is only bought after the setup payment.
 
 ## Privacy
@@ -35,8 +36,8 @@ OpenStreetMap misses many small businesses, and a missing website there does not
 |---|---|
 | `index.html` | Layout and styles |
 | `js/app.js` | Board, search, research, contact |
-| `js/template.js` | Builds the client website |
-| `js/data.js` | Trade wording and photos |
+| `js/template.js` | Builds the client website in one of four layouts |
+| `js/data.js` | Trade names, colors and photos |
 | `local/lookup.py` | Optional local lookup, not published with the page |
 
 Every push to `main` deploys through `.github/workflows/pages.yml`. To run it locally, open `index.html`.
